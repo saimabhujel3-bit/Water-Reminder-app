@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaFlow — Water Reminder App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04080f;
+    --bg2: #080f1c;
+    --surface: rgba(255,255,255,0.04);
+    --surface2: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.09);
+    --text: #e8f4fd;
+    --text-muted: rgba(232,244,253,0.5);
+    --accent: #2dd4ff;
+    --accent2: #0ea5e9;
+    --accent3: #38bdf8;
+    --glow: rgba(45,212,255,0.18);
+    --glow2: rgba(14,165,233,0.12);
+    --card-shadow: 0 8px 40px rgba(0,0,0,0.45);
+    --radius: 20px;
+    --radius-sm: 12px;
+    --nav-bg: rgba(4,8,15,0.82);
+  }
+  [data-theme="light"] {
+    --bg: #e8f4fd;
+    --bg2: #d0eaf8;
+    --surface: rgba(255,255,255,0.72);
+    --surface2: rgba(255,255,255,0.92);
+    --border: rgba(14,165,233,0.18);
+    --text: #0c2340;
+    --text-muted: rgba(12,35,64,0.52);
+    --accent: #0284c7;
+    --accent2: #0369a1;
+    --accent3: #0ea5e9;
+    --glow: rgba(2,132,199,0.14);
+    --glow2: rgba(14,165,233,0.09);
+    --card-shadow: 0 8px 40px rgba(2,132,199,0.12);
+    --nav-bg: rgba(232,244,253,0.88);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 0.4s, color 0.4s;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+    background-size: 180px;
+    opacity: 0.55;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    background: var(--nav-bg);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-bottom: 1px solid var(--border);
+    padding: 0 5%;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background 0.4s;
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.25rem;
+    letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-logo .drop {
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 0 18px var(--glow);
+    flex-shrink: 0;
+  }
+  .nav-links {
+    display: flex; align-items: center; gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .theme-toggle {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 14px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+  .hamburger { display: none; background: none; border: none; cursor: pointer; color: var(--text); font-size: 1.4rem; }
+  .mobile-menu {
+    display: none;
+    position: fixed; top: 64px; left: 0; width: 100%;
+    background: var(--nav-bg);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 5%;
+    z-index: 99;
+    flex-direction: column; gap: 16px;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a { color: var(--text-muted); text-decoration: none; font-weight: 500; padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 100px 5% 60px;
+    overflow: hidden;
+  }
+  .hero-blob {
+    position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+  }
+  .blob1 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(45,212,255,0.22) 0%, transparent 70%);
+    top: -100px; left: -100px;
+    animation: drift1 12s ease-in-out infinite alternate;
+  }
+  .blob2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(14,165,233,0.15) 0%, transparent 70%);
+    bottom: -80px; right: -80px;
+    animation: drift2 10s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate(80px, 60px) scale(1.1); } }
+  @keyframes drift2 { to { transform: translate(-60px, -40px) scale(1.08); } }
+
+  .hero-content { max-width: 760px; position: relative; z-index: 2; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 16px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-badge::before { content: '💧'; font-size: 0.9em; }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  h1 span {
+    background: linear-gradient(135deg, var(--accent) 0%, #60a5fa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .hero-sub {
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto 44px;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-cta {
+    display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none; border-radius: 50px;
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 4px 24px var(--glow);
+    transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 36px var(--glow); }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500; font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+
+  /* ── SECTION WRAPPER ── */
+  section { position: relative; z-index: 1; padding: 80px 5%; }
+  .section-header { text-align: center; margin-bottom: 52px; }
+  .section-label {
+    display: inline-block;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 700; letter-spacing: -1px;
+  }
+  .section-sub { color: var(--text-muted); margin-top: 10px; font-size: 1rem; max-width: 480px; margin-left: auto; margin-right: auto; line-height: 1.65; }
+
+  /* ── GLASS CARD ── */
+  .glass-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .glass-card:hover { transform: translateY(-4px); box-shadow: 0 16px 60px rgba(0,0,0,0.35); }
+
+  /* ── TRACKER ── */
+  #tracker { background: transparent; }
+  .tracker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 960px; margin: 0 auto; }
+  .tracker-left { padding: 40px; }
+  .tracker-right { padding: 40px; }
+
+  .water-visual {
+    position: relative;
+    width: 180px; height: 220px;
+    margin: 0 auto 32px;
+  }
+  .glass-shape {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 140px; height: 200px;
+    border: 3px solid var(--accent);
+    border-top: none;
+    border-radius: 0 0 28px 28px;
+    overflow: hidden;
+    background: transparent;
+    box-shadow: 0 0 30px var(--glow2);
+  }
+  .water-fill {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(45,212,255,0.55) 0%, rgba(14,165,233,0.8) 100%);
+    transition: height 0.9s cubic-bezier(0.34,1.56,0.64,1);
+    border-radius: 0 0 24px 24px;
+  }
+  .wave {
+    position: absolute; top: -14px; left: -30px;
+    width: 200%; height: 30px;
+    background: rgba(45,212,255,0.35);
+    border-radius: 50%;
+    animation: wave 2.5s linear infinite;
+  }
+  @keyframes wave { from { transform: translateX(0) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
+
+  .tracker-ml {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem; font-weight: 800;
+    text-align: center;
+    background: linear-gradient(135deg, var(--accent), #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .tracker-label { text-align: center; color: var(--text-muted); font-size: 0.875rem; margin-top: 4px; margin-bottom: 28px; }
+
+  .add-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .add-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 8px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text);
+    transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .add-btn .icon { font-size: 1.4rem; }
+  .add-btn:hover {
+    background: linear-gradient(135deg, rgba(45,212,255,0.18), rgba(14,165,233,0.1));
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px var(--glow);
+  }
+  .add-btn:active { transform: scale(0.96); }
+
+  .reset-btn {
+    width: 100%;
+    background: none;
+    border: 1px solid rgba(255,80,80,0.25);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    color: rgba(255,110,110,0.7);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500; font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .reset-btn:hover { border-color: #f87171; color: #f87171; background: rgba(248,113,113,0.07); }
+
+  /* Progress bar */
+  .goal-section { margin-top: 0; }
+  .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .goal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+  .goal-edit {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    padding: 4px 10px; color: var(--accent); font-size: 0.78rem;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500;
+    transition: all 0.2s;
+  }
+  .goal-edit:hover { background: var(--surface2); }
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 50px;
+    height: 14px;
+    overflow: hidden;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 50px;
+    transition: width 0.9s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 0 14px var(--glow);
+    position: relative;
+  }
+  .progress-bar::after {
+    content: '';
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    width: 12px; height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 20px; }
+
+  .milestones { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .milestone {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+    transition: all 0.3s;
+  }
+  .milestone.reached { border-color: var(--accent); background: rgba(45,212,255,0.07); }
+  .milestone-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border); flex-shrink: 0; transition: 0.3s;
+  }
+  .milestone.reached .milestone-dot { background: var(--accent); box-shadow: 0 0 8px var(--glow); }
+  .milestone-text { color: var(--text-muted); }
+  .milestone.reached .milestone-text { color: var(--text); }
+
+  /* ── STATS ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 960px; margin: 0 auto; }
+  .stat-card { padding: 28px 24px; text-align: center; }
+  .stat-icon { font-size: 2rem; margin-bottom: 12px; }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .stat-name { color: var(--text-muted); font-size: 0.8rem; margin-top: 4px; font-weight: 500; }
+
+  /* ── REMINDER ── */
+  .reminder-section { max-width: 960px; margin: 0 auto; }
+  .reminder-card { padding: 40px; display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+  .reminder-left h3 { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+  .reminder-left p { color: var(--text-muted); font-size: 0.9rem; max-width: 380px; line-height: 1.65; }
+  .reminder-controls { display: flex; flex-direction: column; gap: 14px; min-width: 220px; }
+  .interval-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .interval-select:focus { border-color: var(--accent); }
+  .reminder-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: var(--radius-sm);
+    padding: 12px 24px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px var(--glow);
+  }
+  .reminder-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--glow); }
+  .reminder-btn.active { background: linear-gradient(135deg, #f87171, #ef4444); box-shadow: 0 4px 20px rgba(239,68,68,0.3); }
+  .reminder-status {
+    font-size: 0.8rem; color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; transition: 0.3s; }
+  .status-dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+
+  /* ── TIPS ── */
+  .tips-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 960px; margin: 0 auto; }
+  .tip-card { padding: 30px 24px; }
+  .tip-emoji { font-size: 2rem; margin-bottom: 14px; }
+  .tip-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+  .tip-body { color: var(--text-muted); font-size: 0.875rem; line-height: 1.65; }
+
+  /* ── GOAL MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px;
+    width: 380px; max-width: 90%;
+    animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes popIn { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:scale(1); } }
+  .modal h3 { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 20px; }
+  .modal input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.9rem; }
+  .btn-confirm { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .btn-cancel { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border) !important; }
+
+  /* ── TOAST ── */
+  .toast-container { position: fixed; top: 80px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+  .toast {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    min-width: 260px;
+    box-shadow: var(--card-shadow);
+    animation: toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .toast.out { animation: toastOut 0.3s ease forwards; }
+  @keyframes toastIn { from { opacity:0; transform:translateX(60px); } to { opacity:1; transform:none; } }
+  @keyframes toastOut { to { opacity:0; transform:translateX(60px); } }
+  .toast-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .toast-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; }
+  .toast-msg { color: var(--text-muted); font-size: 0.8rem; margin-top: 2px; }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 48px 5% 32px;
+  }
+  .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 40px; max-width: 960px; margin: 0 auto 40px; }
+  .footer-brand .nav-logo { margin-bottom: 12px; }
+  .footer-brand p { color: var(--text-muted); font-size: 0.85rem; line-height: 1.65; max-width: 260px; }
+  .footer-col h4 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.875rem; margin-bottom: 14px; }
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .footer-col ul a { color: var(--text-muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+  .footer-col ul a:hover { color: var(--accent); }
+  .footer-bottom { max-width: 960px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .footer-bottom p { color: var(--text-muted); font-size: 0.8rem; }
+
+  /* ── SCROLL ANIMATIONS ── */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s, transform 0.7s; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .tracker-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .tips-grid { grid-template-columns: 1fr 1fr; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .hamburger { display: block; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .tips-grid { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .reminder-card { flex-direction: column; }
+    .reminder-controls { width: 100%; }
+    .footer-bottom { flex-direction: column; text-align: center; }
+    section { padding: 60px 5%; }
+  }
+  @media (max-width: 400px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .add-buttons { grid-template-columns: 1fr 1fr; }
+    .add-buttons .add-btn:last-child { grid-column: 1 / -1; }
+  }
+
+  /* ── CUSTOM SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent2); border-radius: 50px; }
+</style>
+</head>
+<body>
+
+<!-- ── TOAST CONTAINER ── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ── MODAL ── -->
+<div class="modal-overlay" id="goalModal">
+  <div class="modal">
+    <h3>🎯 Set Daily Goal</h3>
+    <input type="number" id="goalInput" placeholder="Enter goal in ml (e.g. 2000)" min="500" max="6000" step="100">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="drop"></div>
+    AquaFlow
+  </a>
+  <ul class="nav-links">
+    <li><a href="#tracker">Tracker</a></li>
+    <li><a href="#stats">Stats</a></li>
+    <li><a href="#reminder">Reminders</a></li>
+    <li><a href="#tips">Tips</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+      <span id="themeIcon">☀️</span>
+      <span id="themeLabel">Light</span>
+    </button>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#tracker" onclick="closeMenu()">💧 Tracker</a>
+  <a href="#stats" onclick="closeMenu()">📊 Stats</a>
+  <a href="#reminder" onclick="closeMenu()">🔔 Reminders</a>
+  <a href="#tips" onclick="closeMenu()">💡 Tips</a>
+</div>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-blob blob1"></div>
+  <div class="hero-blob blob2"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Hydration Tracking Reimagined</div>
+    <h1>Stay <span>Hydrated,</span><br>Stay Alive.</h1>
+    <p class="hero-sub">Your body is 60% water. AquaFlow helps you track every sip, meet your daily goals, and build the habit that powers everything else.</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('tracker').scrollIntoView({behavior:'smooth'})">Start Tracking 💧</button>
+      <button class="btn-secondary" onclick="document.getElementById('tips').scrollIntoView({behavior:'smooth'})">Hydration Tips</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── TRACKER ── -->
+<section id="tracker">
+  <div class="section-header reveal">
+    <div class="section-label">Daily Intake</div>
+    <h2 class="section-title">Track Your Water</h2>
+    <p class="section-sub">Log your water intake in seconds and watch your progress build throughout the day.</p>
+  </div>
+  <div class="tracker-grid reveal">
+
+    <!-- LEFT: visual + buttons -->
+    <div class="glass-card tracker-left">
+      <div class="water-visual">
+        <div class="glass-shape">
+          <div class="water-fill" id="waterFill" style="height:0%">
+            <div class="wave"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tracker-ml" id="currentMl">0 ml</div>
+      <div class="tracker-label">consumed today</div>
+
+      <div class="add-buttons">
+        <button class="add-btn" onclick="addWater(250)"><span class="icon">💧</span>250 ml</button>
+        <button class="add-btn" onclick="addWater(500)"><span class="icon">🥤</span>500 ml</button>
+        <button class="add-btn" onclick="addWater(1000)"><span class="icon">🍶</span>1 L</button>
+      </div>
+      <button class="reset-btn" onclick="resetWater()">↺ Reset Today</button>
+    </div>
+
+    <!-- RIGHT: progress + milestones -->
+    <div class="glass-card tracker-right">
+      <div class="goal-section">
+        <div class="goal-header">
+          <span class="goal-title">Daily Goal Progress</span>
+          <button class="goal-edit" onclick="openModal()">✏️ Edit Goal</button>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progressBar" style="width:0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressPct">0% complete</span>
+          <span id="goalDisplay">Goal: 2000 ml</span>
+        </div>
+
+        <div class="milestones" id="milestones">
+          <div class="milestone" data-threshold="500" id="m500">
+            <div class="milestone-dot"></div>
+            <span class="milestone-text">🌱 First 500ml — Great start!</span>
+          </div>
+          <div class="milestone" data-threshold="1000" id="m1000">
+            <div class="milestone-dot"></div>
+            <span class="milestone-text">⚡ 1 Litre — Keep it up!</span>
+          </div>
+          <div class="milestone" data-threshold="1500" id="m1500">
+            <div class="milestone-dot"></div>
+            <span class="milestone-text">🔥 1.5L — More than halfway!</span>
+          </div>
+          <div class="milestone" data-threshold="2000" id="m2000">
+            <div class="milestone-dot"></div>
+            <span class="milestone-text">🏆 Goal Reached — You're amazing!</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── STATS ── -->
+<section id="stats" style="background:transparent;">
+  <div class="section-header reveal">
+    <div class="section-label">Your Numbers</div>
+    <h2 class="section-title">Hydration Stats</h2>
+    <p class="section-sub">At-a-glance numbers that show how well you're keeping up with hydration.</p>
+  </div>
+  <div class="stats-grid">
+    <div class="glass-card stat-card reveal">
+      <div class="stat-icon">💧</div>
+      <div class="stat-value" id="statToday">0</div>
+      <div class="stat-name">ml Today</div>
+    </div>
+    <div class="glass-card stat-card reveal">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-value" id="statPct">0%</div>
+      <div class="stat-name">Goal Progress</div>
+    </div>
+    <div class="glass-card stat-card reveal">
+      <div class="stat-icon">🥤</div>
+      <div class="stat-value" id="statGlasses">0</div>
+      <div class="stat-name">Glasses (250ml)</div>
+    </div>
+    <div class="glass-card stat-card reveal">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-value" id="statRemaining">0</div>
+      <div class="stat-name">ml Remaining</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── REMINDER ── -->
+<section id="reminder">
+  <div class="section-header reveal">
+    <div class="section-label">Notifications</div>
+    <h2 class="section-title">Smart Reminders</h2>
+    <p class="section-sub">Let AquaFlow nudge you when it's time for your next glass.</p>
+  </div>
+  <div class="reminder-section reveal">
+    <div class="glass-card reminder-card">
+      <div class="reminder-left">
+        <h3>🔔 Water Reminder Alerts</h3>
+        <p>Set an interval and AquaFlow will simulate reminder notifications to prompt you to drink water throughout your day. Never forget to hydrate again.</p>
+        <div class="reminder-status" style="margin-top:16px;">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="statusText">Reminders off</span>
+        </div>
+      </div>
+      <div class="reminder-controls">
+        <select class="interval-select" id="reminderInterval">
+          <option value="10">Every 10 seconds (demo)</option>
+          <option value="60">Every 1 minute</option>
+          <option value="1800">Every 30 minutes</option>
+          <option value="3600">Every 1 hour</option>
+          <option value="7200">Every 2 hours</option>
+        </select>
+        <button class="reminder-btn" id="reminderBtn" onclick="toggleReminder()">▶ Start Reminders</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TIPS ── -->
+<section id="tips">
+  <div class="section-header reveal">
+    <div class="section-label">Hydration Science</div>
+    <h2 class="section-title">Hydration Tips</h2>
+    <p class="section-sub">Evidence-backed habits to help you stay consistently hydrated all day long.</p>
+  </div>
+  <div class="tips-grid">
+    <div class="glass-card tip-card reveal">
+      <div class="tip-emoji">🌅</div>
+      <div class="tip-title">Start Your Morning Right</div>
+      <p class="tip-body">Drink 500ml of water within 30 minutes of waking up. Your body is dehydrated from 7–8 hours without water, and morning hydration jumpstarts your metabolism.</p>
+    </div>
+    <div class="glass-card tip-card reveal">
+      <div class="tip-emoji">🍋</div>
+      <div class="tip-title">Add Flavour Naturally</div>
+      <p class="tip-body">Infuse your water with lemon, cucumber, mint, or berries. Natural flavour makes drinking more enjoyable and helps you hit your daily target effortlessly.</p>
+    </div>
+    <div class="glass-card tip-card reveal">
+      <div class="tip-emoji">🏃</div>
+      <div class="tip-title">Hydrate Around Exercise</div>
+      <p class="tip-body">Drink 500ml 2 hours before exercise, 200ml every 15–20 minutes during activity, and 600ml for every 0.5kg of weight lost through sweat after working out.</p>
+    </div>
+    <div class="glass-card tip-card reveal">
+      <div class="tip-emoji">🍽️</div>
+      <div class="tip-title">Eat Your Water Too</div>
+      <p class="tip-body">Around 20% of daily water intake comes from food. Fruits like watermelon (92% water) and vegetables like cucumber (96%) are excellent hydration boosters.</p>
+    </div>
+    <div class="glass-card tip-card reveal">
+      <div class="tip-emoji">☕</div>
+      <div class="tip-title">Watch Your Diuretics</div>
+      <p class="tip-body">Coffee and alcohol act as mild diuretics. For every cup of coffee, drink an extra 250ml of water. This keeps your net hydration levels balanced throughout the day.</p>
+    </div>
+    <div class="glass-card tip-card reveal">
+      <div class="tip-emoji">💡</div>
+      <div class="tip-title">Use Habit Stacking</div>
+      <p class="tip-body">Pair drinking water with existing habits — a glass after waking, one before each meal, one after each bathroom visit. Attach water to existing cues for consistency.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="#" class="nav-logo"><div class="drop"></div> AquaFlow</a>
+      <p>Your intelligent hydration companion. Simple, beautiful, and genuinely useful — because your health deserves the best tools.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="#tracker">Water Tracker</a></li>
+        <li><a href="#stats">Statistics</a></li>
+        <li><a href="#reminder">Reminders</a></li>
+        <li><a href="#tips">Hydration Tips</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Health Targets</h4>
+      <ul>
+        <li><a href="#">Women: ~2.7L/day</a></li>
+        <li><a href="#">Men: ~3.7L/day</a></li>
+        <li><a href="#">Athletes: +1–2L</a></li>
+        <li><a href="#">Hot climates: +500ml</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 AquaFlow — Built to keep you healthy, one sip at a time.</p>
+    <p>Stay hydrated. Stay strong. 💧</p>
+  </div>
+</footer>
+
+<script>
+  // ── STATE ──
+  let currentMl = 0;
+  let dailyGoal = 2000;
+  let reminderInterval = null;
+  let reminderOn = false;
+  let isDark = true;
+
+  const milestoneValues = [500, 1000, 1500, 2000];
+  const reachedMilestones = new Set();
+
+  // ── THEME ──
+  function toggleTheme() {
+    isDark = !isDark;
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+    document.getElementById('themeLabel').textContent = isDark ? 'Light' : 'Dark';
+  }
+
+  // ── MOBILE MENU ──
+  function toggleMenu() {
+    document.getElementById('mobileMenu').classList.toggle('open');
+  }
+  function closeMenu() {
+    document.getElementById('mobileMenu').classList.remove('open');
+  }
+
+  // ── WATER ──
+  function addWater(ml) {
+    const prev = currentMl;
+    currentMl = Math.min(currentMl + ml, dailyGoal * 2);
+    updateUI();
+    checkMilestones(prev);
+    showToast('💧', `+${ml >= 1000 ? ml/1000 + 'L' : ml + 'ml'} added!`, `Total: ${currentMl}ml today`);
+  }
+
+  function resetWater() {
+    currentMl = 0;
+    reachedMilestones.clear();
+    updateUI();
+    milestoneValues.forEach(v => {
+      const el = document.getElementById('m' + v);
+      if (el) el.classList.remove('reached');
+    });
+    showToast('↺', 'Reset complete', 'Starting fresh — you got this!');
+  }
+
+  function updateUI() {
+    const pct = Math.min((currentMl / dailyGoal) * 100, 100);
+    document.getElementById('waterFill').style.height = pct + '%';
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('currentMl').textContent = currentMl >= 1000
+      ? (currentMl / 1000).toFixed(1) + ' L'
+      : currentMl + ' ml';
+    document.getElementById('progressPct').textContent = Math.round(pct) + '% complete';
+    document.getElementById('goalDisplay').textContent = 'Goal: ' + dailyGoal + ' ml';
+
+    // stats
+    document.getElementById('statToday').textContent = currentMl;
+    document.getElementById('statPct').textContent = Math.round(pct) + '%';
+    document.getElementById('statGlasses').textContent = Math.floor(currentMl / 250);
+    const rem = Math.max(dailyGoal - currentMl, 0);
+    document.getElementById('statRemaining').textContent = rem;
+  }
+
+  function checkMilestones(prev) {
+    milestoneValues.forEach(v => {
+      if (currentMl >= v && !reachedMilestones.has(v)) {
+        reachedMilestones.add(v);
+        const el = document.getElementById('m' + v);
+        if (el) {
+          el.classList.add('reached');
+          setTimeout(() => showToast('🏅', 'Milestone reached!', el.querySelector('.milestone-text').textContent), 400);
+        }
+      }
+    });
+    if (currentMl >= dailyGoal && prev < dailyGoal) {
+      setTimeout(() => showToast('🎉', 'Goal Achieved!', 'You crushed your daily hydration target!'), 800);
+    }
+  }
+
+  // ── GOAL MODAL ──
+  function openModal() {
+    document.getElementById('goalInput').value = dailyGoal;
+    document.getElementById('goalModal').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('goalModal').classList.remove('open');
+  }
+  function saveGoal() {
+    const val = parseInt(document.getElementById('goalInput').value);
+    if (val >= 500 && val <= 6000) {
+      dailyGoal = val;
+      updateUI();
+      closeModal();
+      showToast('🎯', 'Goal updated!', 'New daily goal: ' + dailyGoal + 'ml');
+    } else {
+      document.getElementById('goalInput').style.borderColor = '#f87171';
+      setTimeout(() => document.getElementById('goalInput').style.borderColor = '', 1200);
+    }
+  }
+  document.getElementById('goalModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // ── REMINDERS ──
+  function toggleReminder() {
+    reminderOn = !reminderOn;
+    const btn = document.getElementById('reminderBtn');
+    const dot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    if (reminderOn) {
+      const seconds = parseInt(document.getElementById('reminderInterval').value);
+      const label = document.getElementById('reminderInterval').selectedOptions[0].text;
+      reminderInterval = setInterval(() => {
+        showToast('🔔', 'Time to Hydrate!', 'Drink a glass of water — your body will thank you!');
+      }, seconds * 1000);
+      btn.textContent = '⏹ Stop Reminders';
+      btn.classList.add('active');
+      dot.classList.add('on');
+      statusText.textContent = 'Reminders active — ' + label;
+      showToast('✅', 'Reminders started!', 'We\'ll nudge you ' + label.toLowerCase());
+    } else {
+      clearInterval(reminderInterval);
+      reminderInterval = null;
+      btn.textContent = '▶ Start Reminders';
+      btn.classList.remove('active');
+      dot.classList.remove('on');
+      statusText.textContent = 'Reminders off';
+      showToast('🔕', 'Reminders stopped', 'You can restart anytime');
+    }
+  }
+
+  // ── TOAST ──
+  let toastCount = 0;
+  function showToast(icon, title, msg) {
+    const container = document.getElementById('toastContainer');
+    const id = 'toast-' + (++toastCount);
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.id = id;
+    el.innerHTML = `<div class="toast-icon">${icon}</div><div><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 300);
+    }, 3800);
+  }
+
+  // ── SCROLL REVEAL ──
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── INIT ──
+  updateUI();
+
+  // Welcome toast after short delay
+  setTimeout(() => showToast('👋', 'Welcome to AquaFlow!', 'Start by logging your first glass of water.'), 1200);
+</script>
+</body>
+</html>
